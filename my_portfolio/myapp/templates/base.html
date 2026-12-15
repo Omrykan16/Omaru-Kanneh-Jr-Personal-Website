@@ -19,7 +19,7 @@
     <nav class="main-nav" aria-label="Main navigation">
       <a {% if request.resolver_match.url_name == 'home' %}class="active" {% endif %}href="{% url 'home' %}">HOME</a>
       <a {% if request.resolver_match.url_name == 'about' %}class="active" {% endif %}href="{% url 'about' %}">ABOUT <span>⌄</span></a>
-      <a href="{% url 'home' %}#recognition">BLOG</a>
+      <a {% if request.resolver_match.url_name == 'blog' or request.resolver_match.url_name == 'blog_article' %}class="active" {% endif %}href="{% url 'blog' %}">BLOG</a>
       <a {% if request.resolver_match.url_name == 'contact' %}class="active" {% endif %}href="{% url 'contact' %}">CONTACT</a>
     </nav>
     <button class="menu-toggle" aria-label="Open menu" aria-expanded="false">

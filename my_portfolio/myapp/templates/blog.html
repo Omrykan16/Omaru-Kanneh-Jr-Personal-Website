@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{% if article %}{{ article.title }} | Blog | Oumaru Konneh Jr.{% else %}Blog | Oumaru Konneh Jr.{% endif %}{% endblock %}
+{% block description %}{% if article %}{{ article.excerpt }}{% else %}Stories and insights on leadership, youth development, technology, and positive change.{% endif %}{% endblock %}
+
+{% block content %}
+{% if article %}
+  <section class="blog-article-hero">
+    <a class="text-link blog-back-link" href="{% url 'blog' %}"><span aria-hidden="true">←</span> ALL STORIES</a>
+    <p class="eyebrow">Stories &amp; insights</p>
+    <h1>{{ article.title }}</h1>
+    <p class="article-deck">{{ article.excerpt }}</p>
+    {% if article.published %}
+      <p class="article-byline">
+        Published {{ article.published_at|date:"F j, Y" }} at {{ article.published_at|date:"g:i A" }}
+        {% if article.publisher %} by {% firstof article.publisher.get_full_name article.publisher.username %}{% endif %}
+      </p>
+    {% else %}
+      <p class="draft-label">Draft — visible only to administrators</p>
+    {% endif %}
+  </section>
+  {% if article.image %}
+    <figure class="article-feature-image"><img src="{{ article.image.url }}" alt="{{ article.title }}"></figure>
+  {% endif %}
+  <article class="article-body">
+    {{ article.body|linebreaks }}
+  </article>
+  {% if user.is_superuser %}
+    <div class="article-admin-actions">
+      <a class="campaign-button" href="{% url 'blog_edit' article.slug %}"><span>EDIT ARTICLE</span><span class="check" aria-hidden="true">✎</span></a>
+      <form method="post" action="{% url 'blog_delete' article.slug %}" onsubmit="return confirm('Delete this article permanently?');">
+        {% csrf_token %}
+        <button class="blog-delete-button" type="submit">DELETE ARTICLE</button>
+      </form>
+    </div>
+  {% endif %}
+{% elif editing %}
+  <section class="page-hero blog-page-hero">
+    <p class="eyebrow">Blog administration</p>
+    <h1>Edit <em>article.</em></h1>
+    <p>Update the story details, image, and publication status.</p>
+  </section>
+  <section class="blog-form-section">
+    <form class="blog-form" method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% include "blog_form_fields.html" %}
+      <div class="blog-form-actions">
+        <button class="campaign-button" type="submit"><span>SAVE ARTICLE</span><span class="check" aria-hidden="true">✓</span></button>
+        <a class="text-link" href="{% url 'blog_article' editing.slug %}">CANCEL</a>
+      </div>
+    </form>
+  </section>
+{% else %}
+  <section class="page-hero blog-page-hero">
+    <p class="eyebrow">Ideas, experiences &amp; perspectives</p>
+    <h1>Stories that <em>move us forward.</em></h1>
+    <p>Reflections on leadership, youth development, innovation, and the work of building positive change.</p>
+  </section>
+
+  {% if messages %}
+    <div class="blog-messages" role="status">
+      {% for message in messages %}<p>{{ message }}</p>{% endfor %}
+    </div>
+  {% endif %}
+
+  <section class="blog-list-section">
+    {% if page_obj.object_list %}
+      <div class="blog-grid">
+        {% for post in page_obj %}
+          <article class="blog-card">
+            <a class="blog-card-image" href="{% url 'blog_article' post.slug %}" aria-label="Read {{ post.title }}">
+              {% if post.image %}<img src="{{ post.image.url }}" alt="" loading="lazy">{% else %}<span class="blog-image-placeholder" aria-hidden="true">OKJ</span>{% endif %}
+            </a>
+            <div class="blog-card-content">
+              {% if not post.published %}<span class="draft-label">DRAFT</span>{% endif %}
+              <p class="blog-card-meta">
+                {% if post.published %}{{ post.published_at|date:"F j, Y" }}{% else %}Not published{% endif %}
+              </p>
+              <h2><a href="{% url 'blog_article' post.slug %}">{{ post.title }}</a></h2>
+              <p class="blog-card-excerpt">{{ post.excerpt }}</p>
+              <a class="text-link" href="{% url 'blog_article' post.slug %}">READ THE STORY <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+
+      {% if page_obj.has_other_pages %}
+        <nav class="blog-pagination" aria-label="Blog pages">
+          {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}" aria-label="Previous page">← Previous</a>
+          {% else %}
+            <span class="pagination-disabled">← Previous</span>
+          {% endif %}
+          <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+          {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}" aria-label="Next page">Next →</a>
+          {% else %}
+            <span class="pagination-disabled">Next →</span>
+          {% endif %}
+        </nav>
+      {% endif %}
+    {% else %}
+      <div class="blog-empty">
+        <h2>No stories published yet.</h2>
+        <p>Check back soon for new perspectives and updates.</p>
+      </div>
+    {% endif %}
+  </section>
+
+  {% if user.is_superuser %}
+    <section class="blog-form-section" id="create-article">
+      <div class="blog-form-heading">
+        <p class="eyebrow">Administrator tools</p>
+        <h2>Create a <em>new story.</em></h2>
+        <p>Only superusers can create, edit, publish, and delete articles.</p>
+      </div>
+      <form class="blog-form" method="post" action="{% url 'blog_create' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% include "blog_form_fields.html" %}
+        <div class="blog-form-actions">
+          <button class="campaign-button" type="submit"><span>CREATE ARTICLE</span><span class="check" aria-hidden="true">✓</span></button>
+        </div>
+      </form>
+    </section>
+  {% endif %}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.querySelectorAll('.blog-form input[type="file"]').forEach((input) => {
+    input.addEventListener('change', () => {
+      const fileName = input.files.length ? input.files[0].name : 'No image selected';
+      input.closest('.blog-image-field').querySelector('.blog-file-name').textContent = fileName;
+    });
+  });
+</script>
+{% endblock %}

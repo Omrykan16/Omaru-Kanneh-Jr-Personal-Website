@@ -1,0 +1,19 @@
+{% for field in form %}
+  <div class="blog-field{% if field.name == 'published' %} blog-publish-field{% elif field.name == 'image' %} blog-image-field{% endif %}">
+    {% if field.name == 'published' %}
+      <label class="publish-toggle" for="{{ field.id_for_label }}">{{ field }}<span>Publish this article</span></label>
+      <p class="field-help">Publishing records the date, time, and superuser account that published it.</p>
+    {% else %}
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.name == 'image' %}
+        <span class="blog-file-name">No image selected</span>
+        {% if field.value %}<p class="field-help">Current image: <a href="{{ field.value.url }}">{{ field.value.name }}</a></p>{% endif %}
+      {% elif field.help_text %}<p class="field-help">{{ field.help_text }}</p>{% endif %}
+    {% endif %}
+    {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+  </div>
+{% endfor %}
+{% if form.non_field_errors %}
+  <div class="field-error">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+{% endif %}
